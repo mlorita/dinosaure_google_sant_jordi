@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sant Jordi Legend Runner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CSS Modern i Animacions */
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lato:wght@400;700&display=swap');
+
+        :root {
+            --primary: #e63946;
+            --secondary: #f1faee;
+            --accent: #f4a261;
+            --dark: #1d3557;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0b1320;
+            font-family: 'Lato', sans-serif;
+            color: white;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 3vh 3vw;
+            box-sizing: border-box;
+        }
+
+        canvas {
+            display: block;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            border-radius: 12px;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(11, 19, 32, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+            transition: opacity 0.3s ease;
+            border-radius: 12px;
+        }
+
+        .hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        h1, h2 {
+            font-family: 'Cinzel', serif;
+            text-transform: uppercase;
+            text-shadow: 0 4px 10px rgba(230, 57, 70, 0.6);
+        }
+
+        .btn-main {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+
+        .btn-start {
+            background: linear-gradient(45deg, var(--primary), #900c15);
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 20px rgba(230, 57, 70, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(230, 57, 70, 0.8);
+        }
+
+        .btn-lobby {
+            background: linear-gradient(45deg, #1d3557, #2a4365);
+            border: 2px solid #4299e1;
+            box-shadow: 0 0 20px rgba(66, 153, 225, 0.5);
+            animation: pulseLobby 2s infinite;
+        }
+
+        .btn-lobby:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(66, 153, 225, 0.8);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px rgba(230, 57, 70, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(230, 57, 70, 0.8); }
+            100% { box-shadow: 0 0 10px rgba(230, 57, 70, 0.5); }
+        }
+
+        @keyframes pulseLobby {
+            0% { box-shadow: 0 0 10px rgba(66, 153, 225, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(66, 153, 225, 0.8); }
+            100% { box-shadow: 0 0 10px rgba(66, 153, 225, 0.5); }
+        }
+
+        .btn-close {
+            position: absolute;
+            top: 30px;
+            left: 40px;
+            font-size: 2.5rem;
+            color: rgba(255, 255, 255, 0.7);
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+            z-index: 20;
+            font-family: 'Lato', sans-serif;
+            line-height: 1;
+        }
+
+        .btn-close:hover {
+            color: var(--primary);
+            transform: scale(1.2);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 5;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .hud-panel {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .heart {
+            width: 24px;
+            height: 24px;
+            fill: var(--primary);
+            filter: drop-shadow(0 0 5px var(--primary));
+            transition: transform 0.2s;
+        }
+
+        .heart.lost {
+            fill: #555;
+            filter: none;
+            transform: scale(0.8);
+        }
+
+        .stamina-container {
+            width: 150px;
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #555;
+            box-shadow: inset 0 0 5px #000;
+        }
+
+        .stamina-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff0000, #ffd700, #ff0000);
+            background-size: 200% 100%;
+            transition: width 0.1s linear;
+        }
+
+        .stamina-active {
+            animation: dashStripes 0.5s linear infinite;
+        }
+
+        @keyframes dashStripes {
+            0% { background-position: 100% 0; }
+            100% { background-position: 0 0; }
+        }
+
+        #combo-display {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            font-size: 3rem;
+            font-family: 'Cinzel', serif;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #combo-display.active {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+        
+        .instruction-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #ccc;
+            transition: opacity 0.3s;
+        }
+        
+        kbd {
+            background: #333;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: white;
+            font-family: monospace;
+            border-bottom: 2px solid #111;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid var(--accent);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            max-width: 800px;
+            width: 90%;
+        }
+
+        .setting-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .setting-section h3 {
+            color: var(--accent);
+            font-family: 'Cinzel', serif;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+
+        .btn-setting {
+            background: linear-gradient(180deg, #2a3b5c, #1d2840);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn-setting:hover:not(:disabled) {
+            background: linear-gradient(180deg, #3b507a, #2a3b5c);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .btn-setting:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-setting.active-bind {
+            background: var(--primary);
+            animation: pulse 1s infinite;
+        }
+
+        select.styled-select {
+            background: #1d2840;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px;
+            border-radius: 10px;
+            outline: none;
+            font-family: 'Lato', sans-serif;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .toggle-checkbox {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+            color: #e2e8f0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .result-value {
+            font-size: 2rem;
+            font-weight: bold;
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Barra de Desplaçament (Scrollbar) Estil Joc */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 14px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(11, 19, 32, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            margin-block: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary), #900c15);
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+            border-color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- UI Elements -->
+    <div id="hud" class="hidden">
+        <div class="hud-panel">
+            <div class="stat-row" id="health-bar"></div>
+            <div class="stat-row">
+                <span style="color:var(--accent);"><span data-i18n="hud_books">📚 Llibres:</span></span>
+                <span id="book-count">0</span>
+            </div>
+            <div class="stat-row">
+                <span style="color:var(--primary);"><span data-i18n="hud_roses">🌹 Roses:</span></span>
+                <span id="rose-ammo">0</span>
+            </div>
+        </div>
+        
+        <div class="hud-panel items-end">
+            <div class="stat-row">
+                <span data-i18n="hud_score">Puntuació:</span>
+                <span id="score" class="text-2xl font-bold text-white">00000</span>
+            </div>
+            <div class="stat-row text-sm mt-1">
+                <span data-i18n="hud_stamina">Senyera Dash</span>
+                <div class="stamina-container">
+                    <div id="stamina-fill" class="stamina-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="combo-display">x2 COMBO!</div>
+
+    <div class="instruction-box hidden" id="instructions">
+        <span><kbd id="lbl-key-jump">ESPAI</kbd> <span data-i18n="inst_jump">Saltar</span></span>
+        <span><kbd id="lbl-key-duck">↓</kbd> <span data-i18n="inst_duck">Lliscar</span></span>
+        <span><kbd id="lbl-key-shoot">F</kbd> <span data-i18n="inst_shoot">Llançar</span></span>
+        <span><kbd id="lbl-key-dash">SHIFT</kbd> <span data-i18n="inst_dash">Dash</span></span>
+    </div>
+
+    <!-- Menús d'Estat -->
+    <div id="loading-screen" class="overlay">
+        <h2 class="text-4xl">Carregant Actius...</h2>
+        <div class="w-64 h-4 bg-gray-800 rounded-full mt-4 overflow-hidden">
+            <div id="loading-bar" class="h-full bg-red-500 w-0 transition-all duration-300"></div>
+        </div>
+    </div>
+
+    <div id="start-menu" class="overlay hidden">
+        <h1 class="text-6xl mb-2 text-center" data-i18n="title_main">Sant Jordi<br><span class="text-yellow-400 text-4xl" data-i18n="title_sub">Legend Runner</span></h1>
+        
+        <!-- COMPTADOR GLOBAL AL MENÚ (Inventari/Botiga) -->
+        <div class="flex gap-6 mt-4 mb-6 text-2xl font-bold">
+             <div class="bg-gray-900/80 px-6 py-2 rounded-full border border-yellow-600 shadow-lg">📚 <span id="start-total-books" class="text-yellow-400">0</span></div>
+             <div class="bg-gray-900/80 px-6 py-2 rounded-full border border-red-600 shadow-lg">🌹 <span id="start-total-roses" class="text-red-400">0</span></div>
+        </div>
+
+        <p class="text-xl mb-8 text-gray-300" data-i18n="subtitle">Rescata la cultura. Derrota els dracs.</p>
+        <button class="btn-main btn-start" onclick="game.startGame()" data-i18n="btn_play">JUGAR ARA</button>
+        
+        <div class="flex gap-4 mt-8">
+            <button class="btn-setting px-6 py-3 text-lg" onclick="game.openSettings()" data-i18n="btn_settings">⚙️ CONFIGURACIÓ</button>
+            <button class="btn-setting px-6 py-3 text-lg text-yellow-400 border-yellow-600 shadow-[0_0_15px_rgba(234,179,8,0.3)]" onclick="game.openShop()" data-i18n="btn_shop">🛒 BOTIGA</button>
+        </div>
+    </div>
+
+    <!-- MENÚ DE LA BOTIGA -->
+    <div id="shop-menu" class="overlay hidden">
+        <button class="btn-close" onclick="game.closeShop()" title="Tancar">✖</button>
+        <h1 class="text-5xl mb-6 mt-4 text-yellow-400" data-i18n="shop_title">Botiga d'Equipament</h1>
+        
+        <div class="flex gap-8 mb-8 text-2xl bg-gray-900/80 px-8 py-4 rounded-full border-2 border-gray-600">
+            <span>📚 <span id="shop-total-books" class="font-bold text-yellow-400">0</span></span>
+            <span>🌹 <span id="shop-total-roses" class="font-bold text-red-400">0</span></span>
+        </div>
+        
+        <!-- MILLORA DE RESPONSIVITAT BOTIGA I ICONES -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-[800px] w-full px-4 overflow-y-auto max-h-[60vh] pb-4 custom-scrollbar">
+            <!-- Defecte -->
+            <div class="bg-gray-800 border-2 border-gray-500 rounded-xl p-4 flex flex-col items-center justify-between min-h-[200px]">
+                <div class="w-16 h-16 flex-shrink-0 bg-[#cfd8dc] border-[6px] border-[#b71c1c] rounded-full shadow-lg shadow-black"></div>
+                <h3 class="text-xl font-bold text-center" data-i18n="skin_default">Armadura Estàndard</h3>
+                <button id="btn-skin-default" class="btn-setting relative z-10 w-full justify-center text-center mt-2"></button>
+            </div>
+            <!-- Plata -->
+            <div class="bg-gray-800 border-2 border-blue-400 rounded-xl p-4 flex flex-col items-center justify-between relative overflow-hidden min-h-[200px]">
+                <div class="absolute inset-0 bg-blue-400/10 mix-blend-overlay pointer-events-none"></div>
+                <div class="w-16 h-16 flex-shrink-0 bg-[#e0e0e0] border-[6px] border-[#0288d1] rounded-full shadow-[0_0_20px_rgba(2,136,209,0.6)]"></div>
+                <h3 class="text-xl font-bold text-blue-300 text-center" data-i18n="skin_silver">Cavaller de Plata</h3>
+                <button id="btn-skin-silver" class="btn-setting relative z-10 w-full justify-center text-center mt-2"></button>
+            </div>
+            <!-- Fosc -->
+            <div class="bg-gray-800 border-2 border-purple-500 rounded-xl p-4 flex flex-col items-center justify-between relative overflow-hidden min-h-[200px]">
+                <div class="absolute inset-0 bg-purple-500/10 mix-blend-overlay pointer-events-none"></div>
+                <div class="w-16 h-16 flex-shrink-0 bg-[#212121] border-[6px] border-[#6a1b9a] rounded-full shadow-[0_0_20px_rgba(106,27,154,0.6)]"></div>
+                <h3 class="text-xl font-bold text-purple-400 text-center" data-i18n="skin_dark">Cavaller Fosc</h3>
+                <button id="btn-skin-dark" class="btn-setting relative z-10 w-full justify-center text-center mt-2"></button>
+            </div>
+            <!-- Or -->
+            <div class="bg-gray-800 border-2 border-yellow-500 rounded-xl p-4 flex flex-col items-center justify-between relative overflow-hidden min-h-[200px]">
+                <div class="absolute inset-0 bg-yellow-500/10 mix-blend-overlay pointer-events-none"></div>
+                <div class="w-16 h-16 flex-shrink-0 bg-[#ffd700] border-[6px] border-[#1a237e] rounded-full shadow-[0_0_20px_rgba(255,215,0,0.6)]"></div>
+                <h3 class="text-xl font-bold text-yellow-400 text-center" data-i18n="skin_gold">Cavaller d'Or</h3>
+                <button id="btn-skin-gold" class="btn-setting relative z-10 w-full justify-center text-center mt-2"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ CONFIGURACIÓ -->
+    <div id="settings-menu" class="overlay hidden">
+        <button class="btn-close" onclick="game.closeSettings()" title="Tancar">✖</button>
+        <h1 class="text-5xl mb-6 mt-4" data-i18n="settings_title">Configuració</h1>
+        
+        <div class="settings-grid">
+            <div class="setting-section">
+                <h3 class="text-2xl" data-i18n="set_audio">Àudio</h3>
+                <label class="toggle-label">
+                    <input type="checkbox" id="chk-music" class="toggle-checkbox" checked onchange="AudioSys.toggleMusic(this.checked)">
+                    <span data-i18n="set_music">Música de fons (BGM)</span>
+                </label>
+                <label class="toggle-label mt-2">
+                    <input type="checkbox" id="chk-vfx" class="toggle-checkbox" checked onchange="AudioSys.toggleVFX(this.checked)">
+                    <span data-i18n="set_vfx">Efectes de so (VFX)</span>
+                </label>
+            </div>
+
+            <div class="setting-section">
+                <h3 class="text-2xl" data-i18n="set_diff">Dificultat</h3>
+                <select id="diff-select" class="styled-select" onchange="game.setDifficulty(this.value)">
+                    <option value="0.7" data-i18n="diff_easy">Fàcil</option>
+                    <option value="1.0" selected data-i18n="diff_normal">Normal</option>
+                    <option value="1.5" data-i18n="diff_hard">Difícil</option>
+                </select>
+            </div>
+
+            <div class="setting-section">
+                <h3 class="text-2xl" data-i18n="set_lang">Idioma</h3>
+                <div class="flex gap-2">
+                    <button class="btn-setting flex-1 justify-center" onclick="changeLang('ca')">Català</button>
+                    <button class="btn-setting flex-1 justify-center" onclick="changeLang('es')">Español</button>
+                    <button class="btn-setting flex-1 justify-center" onclick="changeLang('en')">English</button>
+                </div>
+            </div>
+
+            <div class="setting-section">
+                <h3 class="text-2xl" data-i18n="set_ctrl">Controls</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-bind-jump" class="btn-setting text-sm" onclick="ControlsManager.startBinding('jump')">
+                        <span data-i18n="ctrl_jump">Saltar:</span> <span class="text-yellow-400">Space</span>
+                    </button>
+                    <button id="btn-bind-duck" class="btn-setting text-sm" onclick="ControlsManager.startBinding('duck')">
+                        <span data-i18n="ctrl_duck">Lliscar:</span> <span class="text-yellow-400">ArrowDown</span>
+                    </button>
+                    <button id="btn-bind-shoot" class="btn-setting text-sm" onclick="ControlsManager.startBinding('shoot')">
+                        <span data-i18n="ctrl_shoot">Disparar:</span> <span class="text-yellow-400">KeyF</span>
+                    </button>
+                    <button id="btn-bind-dash" class="btn-setting text-sm" onclick="ControlsManager.startBinding('dash')">
+                        <span data-i18n="ctrl_dash">Dash:</span> <span class="text-yellow-400">ShiftLeft</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pantalla GAME OVER -->
+    <div id="game-over-menu" class="overlay hidden">
+        <h1 class="text-6xl text-red-500 mb-6 font-bold" style="text-shadow: 0 0 20px rgba(230,57,70,0.8);" data-i18n="game_over">HAS CAIGUT</h1>
+        
+        <div class="hud-panel flex flex-col mb-10 bg-gray-900/90 p-8 rounded-2xl border-2 border-red-500 w-[450px] shadow-2xl shadow-red-900/50">
+            <div class="result-row">
+                <span data-i18n="final_score">Puntuació Final:</span>
+                <span id="final-score" class="result-value text-yellow-400">0</span>
+            </div>
+            <div class="result-row">
+                <span>📚 <span data-i18n="final_books">Llibres Salvats:</span></span>
+                <span id="final-books" class="result-value text-blue-300">0</span>
+            </div>
+            <div class="result-row">
+                <span>🌹 <span data-i18n="final_roses">Roses:</span></span>
+                <span id="final-roses" class="result-value text-red-400">0</span>
+            </div>
+        </div>
+        
+        <div class="flex gap-6 w-[450px]">
+            <button class="btn-main btn-start flex-1" onclick="game.resetGame()" data-i18n="btn_retry">TORNAR A LLUITAR</button>
+            <button class="btn-main btn-lobby flex-1" onclick="game.goToLobby()" data-i18n="btn_lobby">INICI</button>
+        </div>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden">
+        <h1 class="text-6xl mb-8">PAUSA</h1>
+        <p class="text-xl">Prem ESC per continuar</p>
+    </div>
+
+    <canvas id="gameCanvas" width="1200" height="600"></canvas>
+</div>
+
+<script>
+/**
+ * SANT JORDI LEGEND RUNNER
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const GAME_WIDTH = 1200;
+const GAME_HEIGHT = 600;
+const GROUND_Y = GAME_HEIGHT - 60; 
+
+const GAME_STATES = {
+    LOADING: 0,
+    START_MENU: 1,
+    PLAYING: 2,
+    PAUSED: 3,
+    GAME_OVER: 4,
+    SETTINGS: 5,
+    SHOP: 6
+};
+
+// --- ESTAT GLOBAL (Skins i Monedes amb Persistent LocalStorage) ---
+const PlayerState = {
+    totalBooks: 0,
+    totalRoses: 0,
+    skins: {
+        default: { id: 'default', unlocked: true, colorCos: '#cfd8dc', colorCapa: '#b71c1c', priceB: 0, priceR: 0 },
+        silver: { id: 'silver', unlocked: false, colorCos: '#e0e0e0', colorCapa: '#0288d1', priceB: 50, priceR: 0 }, // Compra només amb llibres
+        dark: { id: 'dark', unlocked: false, colorCos: '#212121', colorCapa: '#6a1b9a', priceB: 0, priceR: 20 }, // Compra només amb roses
+        gold: { id: 'gold', unlocked: false, colorCos: '#ffd700', colorCapa: '#1a237e', priceB: 100, priceR: 10 } // Compra amb les dues
+    },
+    currentSkin: 'default',
+    
+    save() {
+        try {
+            localStorage.setItem('santJordiSave', JSON.stringify({
+                totalBooks: this.totalBooks,
+                totalRoses: this.totalRoses,
+                skins: this.skins,
+                currentSkin: this.currentSkin
+            }));
+        } catch(e) {} 
+    },
+    
+    load() {
+        try {
+            const data = localStorage.getItem('santJordiSave');
+            if (data) {
+                const parsed = JSON.parse(data);
+                this.totalBooks = parsed.totalBooks || 0;
+                this.totalRoses = parsed.totalRoses || 0;
+                if (parsed.skins) this.skins = parsed.skins;
+                this.currentSkin = parsed.currentSkin || 'default';
+            }
+        } catch(e) {}
+    }
+};
+
+// Càrrega d'inici
+PlayerState.load();
+
+const translations = {
+    ca: {
+        title_main: "Sant Jordi", title_sub: "Legend Runner", subtitle: "Rescata la cultura. Derrota els dracs.",
+        btn_play: "JUGAR ARA", game_over: "HAS CAIGUT", final_score: "Puntuació Final:",
+        final_books: "Llibres Salvats:", final_roses: "Roses:", btn_retry: "TORNAR A LLUITAR",
+        hud_books: "📚 Llibres:", hud_roses: "🌹 Roses:", hud_score: "Puntuació:", hud_stamina: "Senyera Dash",
+        inst_jump: "Saltar", inst_duck: "Lliscar", inst_shoot: "Llançar", inst_dash: "Dash",
+        btn_settings: "⚙️ CONFIGURACIÓ", settings_title: "Configuració",
+        set_audio: "Àudio", set_music: "Música de fons (BGM)", set_vfx: "Efectes de so (VFX)",
+        set_lang: "Idioma", set_diff: "Dificultat", diff_easy: "Fàcil", diff_normal: "Normal", diff_hard: "Difícil",
+        set_ctrl: "Controls", ctrl_jump: "Saltar:", ctrl_duck: "Lliscar:", ctrl_shoot: "Disparar:", ctrl_dash: "Dash:", 
+        btn_back: "TORNAR", press_key: "Prem una tecla...", btn_lobby: "INICI",
+        btn_shop: "🛒 BOTIGA", shop_title: "Botiga d'Equipament", equip: "Equipar", equipped: "Equipat", buy: "Comprar",
+        skin_default: "Armadura Estàndard", skin_silver: "Cavaller de Plata", skin_gold: "Cavaller d'Or", skin_dark: "Cavaller Fosc"
+    },
+    es: {
+        title_main: "San Jorge", title_sub: "Legend Runner", subtitle: "Rescata la cultura. Derrota a los dragones.",
+        btn_play: "JUGAR AHORA", game_over: "HAS CAÍDO", final_score: "Puntuación Final:",
+        final_books: "Libros Salvados:", final_roses: "Rosas:", btn_retry: "VOLVER A LUCHAR",
+        hud_books: "📚 Libros:", hud_roses: "🌹 Rosas:", hud_score: "Puntuación:", hud_stamina: "Dash Senyera",
+        inst_jump: "Saltar", inst_duck: "Deslizar", inst_shoot: "Lanzar", inst_dash: "Dash",
+        btn_settings: "⚙️ CONFIGURACIÓN", settings_title: "Configuración",
+        set_audio: "Audio", set_music: "Música de fondo (BGM)", set_vfx: "Efectos de sonido (VFX)",
+        set_lang: "Idioma", set_diff: "Dificultad", diff_easy: "Fácil", diff_normal: "Normal", diff_hard: "Difícil",
+        set_ctrl: "Controles", ctrl_jump: "Saltar:", ctrl_duck: "Deslizar:", ctrl_shoot: "Disparar:", ctrl_dash: "Dash:", 
+        btn_back: "VOLVER", press_key: "Pulsa una tecla...", btn_lobby: "INICIO",
+        btn_shop: "🛒 TIENDA", shop_title: "Tienda de Equipamiento", equip: "Equipar", equipped: "Equipado", buy: "Comprar",
+        skin_default: "Armadura Estándar", skin_silver: "Caballero de Plata", skin_gold: "Caballero de Oro", skin_dark: "Caballero Oscuro"
+    },
+    en: {
+        title_main: "St. George", title_sub: "Legend Runner", subtitle: "Rescue culture. Defeat the dragons.",
+        btn_play: "PLAY NOW", game_over: "YOU FELL", final_score: "Final Score:",
+        final_books: "Books Saved:", final_roses: "Roses Gathered:", btn_retry: "FIGHT AGAIN",
+        hud_books: "📚 Books:", hud_roses: "🌹 Roses:", hud_score: "Score:", hud_stamina: "Senyera Dash",
+        inst_jump: "Jump", inst_duck: "Slide", inst_shoot: "Throw", inst_dash: "Dash",
+        btn_settings: "⚙️ SETTINGS", settings_title: "Settings",
+        set_audio: "Audio", set_music: "Background Music (BGM)", set_vfx: "Sound Effects (VFX)",
+        set_lang: "Language", set_diff: "Difficulty", diff_easy: "Easy", diff_normal: "Normal", diff_hard: "Hard",
+        set_ctrl: "Controls", ctrl_jump: "Jump:", ctrl_duck: "Slide:", ctrl_shoot: "Shoot:", ctrl_dash: "Dash:", 
+        btn_back: "BACK", press_key: "Press any key...", btn_lobby: "HOME",
+        btn_shop: "🛒 SHOP", shop_title: "Equipment Shop", equip: "Equip", equipped: "Equipped", buy: "Buy",
+        skin_default: "Standard Armor", skin_silver: "Silver Knight", skin_gold: "Golden Knight", skin_dark: "Dark Knight"
+    }
+};
+
+let currentLang = 'ca';
+function changeLang(lang) {
+    currentLang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang][key]) {
+            el.innerText = translations[lang][key];
+        }
+    });
+    ControlsManager.updateLabels();
+    if(game && game.state === GAME_STATES.SHOP) game.updateShopUI();
+}
+
+// --- CONTROLS DINÀMICS ---
+const ControlsManager = {
+    keys: { jump: 'Space', duck: 'ArrowDown', shoot: 'KeyF', dash: 'ShiftLeft' },
+    bindingAction: null,
+    startBinding(action) {
+        this.bindingAction = action;
+        const btn = document.getElementById(`btn-bind-${action}`);
+        btn.classList.add('active-bind');
+        btn.innerHTML = `<span class="text-white font-bold" data-i18n="press_key">${translations[currentLang]['press_key']}</span>`;
+    },
+    handleKeyBinding(e) {
+        if (!this.bindingAction) return false;
+        e.preventDefault();
+        
+        if (e.code === 'Escape') {
+            this.finishBinding();
+            return true;
+        }
+
+        this.keys[this.bindingAction] = e.code;
+        this.finishBinding();
+        return true;
+    },
+    finishBinding() {
+        ['jump', 'duck', 'shoot', 'dash'].forEach(action => {
+            const btn = document.getElementById(`btn-bind-${action}`);
+            if(btn) btn.classList.remove('active-bind');
+        });
+        this.bindingAction = null;
+        this.updateLabels();
+    },
+    updateLabels() {
+        const formatKey = (key) => key.replace('Key', '').replace('Left', '').replace('Right', '');
+        ['jump', 'duck', 'shoot', 'dash'].forEach(action => {
+            const btn = document.getElementById(`btn-bind-${action}`);
+            if (btn) {
+                btn.innerHTML = `<span data-i18n="ctrl_${action}">${translations[currentLang]['ctrl_'+action]}</span> <span class="text-yellow-400">${formatKey(this.keys[action])}</span>`;
+            }
+            const hudLbl = document.getElementById(`lbl-key-${action}`);
+            if (hudLbl) hudLbl.innerText = formatKey(this.keys[action]);
+        });
+    }
+};
+
+// --- SISTEMA D'ÀUDIO ---
+const AudioSys = {
+    ctx: null,
+    musicEnabled: true,
+    vfxEnabled: true,
+    bgmInterval: null,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    playTone(freq, type, duration, vol) {
+        if (!this.vfxEnabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    },
+    playMusicTone(freq, type, duration, vol) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    },
+    jump() { this.playTone(400, 'sine', 0.2, 0.05); },
+    shoot() { this.playTone(800, 'square', 0.1, 0.02); },
+    dashBoost() { this.playTone(300, 'sawtooth', 0.3, 0.03); },
+    coin() { this.playTone(1200, 'sine', 0.1, 0.05); setTimeout(() => this.playTone(1600, 'sine', 0.2, 0.05), 100); },
+    buy() { this.playTone(1000, 'square', 0.1, 0.05); setTimeout(() => this.playTone(1500, 'square', 0.3, 0.05), 100); },
+    hit() { this.playTone(150, 'sawtooth', 0.3, 0.1); },
+    toggleMusic(isOn) { this.musicEnabled = isOn; },
+    toggleVFX(isOn) { this.vfxEnabled = isOn; },
+    startBGM() {
+        if (!this.ctx) this.init();
+        if (this.bgmInterval) return;
+        
+        const notes = [
+            220.00, 261.63, 329.63, 349.23, 
+            392.00, 329.63, 261.63, 196.00  
+        ];
+        let step = 0;
+        
+        this.bgmInterval = setInterval(() => {
+            if (this.musicEnabled) {
+                this.playMusicTone(notes[step % notes.length], 'triangle', 0.25, 0.03);
+                if (step % 4 === 0) {
+                    this.playMusicTone(notes[step % notes.length] / 2, 'square', 0.4, 0.02);
+                }
+            }
+            step++;
+        }, 200);
+    }
+};
+
+const AssetLoader = {
+    load: async function(updateProgress) {
+        return new Promise(resolve => {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 20;
+                updateProgress(progress);
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(resolve, 500); 
+                }
+            }, 100);
+        });
+    }
+};
+
+// --- FUNCIONS DE DIBUIX ---
+const Sprites = {
+    drawKnight(ctx, x, y, w, h, isDashing, time, isGrounded, isDucking, skinObj) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const cCos = skinObj.colorCos;
+        const cCapa = skinObj.colorCapa;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(w/2, h, (isDucking ? w : w/2), 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isDucking) {
+            // Animació reduïda de 0.02 a 0.01 per evitar la hiper-velocitat
+            let capeWave = Math.sin(time * 0.01) * 8;
+            
+            ctx.fillStyle = cCapa;
+            ctx.beginPath();
+            ctx.moveTo(10, h - 20);
+            ctx.quadraticCurveTo(-20, h - 40 + capeWave, -30, h - 20);
+            ctx.lineTo(0, h - 10);
+            ctx.fill();
+
+            ctx.fillStyle = '#546e7a';
+            ctx.fillRect(-15, h - 18, 20, 8); 
+            ctx.fillRect(-10, h - 10, 20, 8); 
+
+            ctx.fillStyle = cCos; 
+            ctx.beginPath();
+            ctx.roundRect(-5, h - 25, 45, 20, 5); 
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.fillRect(5, h - 25, 4, 20);
+            ctx.fillRect(15, h - 25, 4, 20);
+
+            ctx.fillStyle = cCos;
+            ctx.beginPath();
+            ctx.arc(45, h - 15, 14, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.fillStyle = '#263238';
+            ctx.beginPath();
+            ctx.roundRect(40, h - 22, 14, 10, 3);
+            ctx.fill();
+            ctx.fillStyle = '#ffeb3b';
+            ctx.fillRect(44, h - 19, 8, 3);
+
+            ctx.fillStyle = cCapa;
+            ctx.beginPath();
+            ctx.moveTo(40, h - 25);
+            ctx.quadraticCurveTo(20, h - 35, 10, h - 20);
+            ctx.lineTo(35, h - 20);
+            ctx.fill();
+
+            ctx.fillStyle = '#f4a261'; 
+            ctx.beginPath(); ctx.roundRect(10, h - 32, 35, 10, 4); ctx.fill();
+            ctx.fillStyle = '#e63946'; 
+            ctx.fillRect(15, h - 32, 6, 10);
+            ctx.fillRect(30, h - 32, 6, 10);
+            
+            ctx.restore();
+            return; 
+        }
+        
+        ctx.fillStyle = cCapa;
+        ctx.beginPath();
+        // Animació de capa reduïda (0.005 en lloc de 0.01)
+        let capeWave = Math.sin(time * 0.005) * 10;
+        ctx.moveTo(w/2, 20);
+        if (isDashing) {
+            ctx.quadraticCurveTo(-w - 30, h/2, -30, h - 15);
+        } else {
+            ctx.quadraticCurveTo(-10 + capeWave, h/2, 0 + capeWave, h - 10);
+        }
+        ctx.lineTo(w/2, h - 30);
+        ctx.fill();
+
+        // Moviment de cames reduït (0.01 en lloc de 0.02)
+        let legOffset1 = isGrounded && !isDashing ? Math.sin(time * 0.01) * 10 : 0;
+        let legOffset2 = isGrounded && !isDashing ? Math.sin(time * 0.01 + Math.PI) * 10 : 0;
+        if (isDashing) { legOffset1 = -15; legOffset2 = 15; } 
+        
+        ctx.fillStyle = '#546e7a';
+        ctx.fillRect(w/2 - 12 + legOffset1, h - 20, 8, 20);
+        ctx.fillRect(w/2 + 2 + legOffset2, h - 20, 8, 20); 
+
+        ctx.fillStyle = cCos; 
+        ctx.beginPath();
+        ctx.roundRect(w/2 - 15 + (isDashing?10:0), 25, 30, h - 45, 5); 
+        ctx.fill();
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; 
+        ctx.fillRect(w/2 - 15 + (isDashing?10:0), 35, 30, 4);
+        ctx.fillRect(w/2 - 15 + (isDashing?10:0), 45, 30, 4);
+
+        ctx.fillStyle = cCos;
+        ctx.beginPath();
+        ctx.arc(w/2 + (isDashing?15:0), 20, 16, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = '#263238';
+        ctx.beginPath();
+        ctx.roundRect(w/2 + (isDashing?15:0), 10, 18, 12, 3);
+        ctx.fill();
+        ctx.fillStyle = '#ffeb3b';
+        ctx.fillRect(w/2 + 6 + (isDashing?15:0), 14, 8, 3);
+
+        ctx.fillStyle = cCapa;
+        ctx.beginPath();
+        ctx.moveTo(w/2 - 5 + (isDashing?15:0), 5);
+        ctx.quadraticCurveTo(w/2 - 20, -15 + capeWave/2, w/2 + 10 + (isDashing?15:0), -5);
+        ctx.quadraticCurveTo(w/2 + (isDashing?15:0), -10, w/2 - 5 + (isDashing?15:0), 5);
+        ctx.fill();
+
+        if (isDashing) {
+            ctx.fillStyle = '#f4a261'; 
+            ctx.beginPath(); ctx.roundRect(w + 5, 10, 20, h - 15, 6); ctx.fill();
+            ctx.fillStyle = '#e63946'; 
+            ctx.fillRect(w + 5, 25, 20, 6);
+            ctx.fillRect(w + 5, 45, 20, 6);
+            
+            ctx.shadowColor = '#f4a261';
+            ctx.shadowBlur = 20;
+            ctx.strokeStyle = '#ffb703';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(w + 30, 0); ctx.lineTo(w + 50, h/2); ctx.lineTo(w + 30, h);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+        } else {
+            ctx.fillStyle = '#90a4ae';
+            ctx.beginPath(); ctx.roundRect(w/2 - 5, 25, 10, 25, 4); ctx.fill();
+            ctx.fillStyle = '#eceff1'; 
+            ctx.fillRect(w/2 + 2, 40, 25, 5);
+            ctx.fillStyle = '#ffb300'; 
+            ctx.fillRect(w/2, 36, 5, 14);
+        }
+
+        ctx.restore();
+    },
+
+    drawDragon(ctx, x, y, w, h, frame, isFlying) {
+        ctx.save();
+        ctx.translate(x, y);
+        
+        if (!isFlying) {
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(w/2, h, w/2, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Velocitat de les ales del drac suau per evitar el parpelleig x3
+        let wingSpeed = isFlying ? 0.2 : 0.1;
+        let wingAmp = isFlying ? 30 : 20;
+        let wingY = Math.sin(frame * wingSpeed) * wingAmp;
+
+        const mainColor = isFlying ? '#5e35b1' : '#43a047'; 
+        const darkColor = isFlying ? '#311b92' : '#1b5e20';
+        const wingColor = isFlying ? '#000000' : '#d32f2f';
+
+        ctx.fillStyle = wingColor;
+        ctx.beginPath();
+        ctx.moveTo(w/2 + 10, h/2 - 10);
+        ctx.quadraticCurveTo(w/2 + 40, -30 + wingY, w/2 - 10, -40 + wingY);
+        ctx.lineTo(w/2, h/2 - 10);
+        ctx.fill();
+
+        ctx.fillStyle = darkColor;
+        ctx.beginPath();
+        ctx.moveTo(w - 15, h/2 + 10);
+        ctx.quadraticCurveTo(w + 20, h/2 + 20, w + 10, h - 5);
+        ctx.quadraticCurveTo(w - 5, h/2 + 30, w - 15, h/2 + 20);
+        ctx.fill();
+
+        const grad = ctx.createRadialGradient(w/2, h/2 + 5, 5, w/2, h/2 + 5, w/2);
+        grad.addColorStop(0, mainColor);
+        grad.addColorStop(1, darkColor);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(w/2, h/2 + 10, w/2 - 10, h/2 - 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.fillStyle = '#fbc02d';
+        ctx.beginPath();
+        ctx.ellipse(w/2 - 5, h/2 + 15, w/2 - 18, h/2 - 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = darkColor;
+        ctx.beginPath();
+        ctx.moveTo(w/2 - 10, h/2 + 10);
+        ctx.quadraticCurveTo(-15, h/2 + 5, -5, 10);
+        ctx.lineTo(25, 25);
+        ctx.fill();
+        
+        ctx.fillStyle = darkColor;
+        ctx.beginPath(); ctx.roundRect(-10, 0, 35, 18, 8); ctx.fill();
+        
+        ctx.fillStyle = isFlying ? '#ff5252' : '#ffeb3b'; 
+        ctx.beginPath(); ctx.arc(5, 8, 4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.arc(3, 8, 2, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = '#eeeeee';
+        ctx.beginPath(); ctx.moveTo(15, 2); ctx.lineTo(30, -8); ctx.lineTo(20, 8); ctx.fill();
+
+        ctx.fillStyle = wingColor;
+        ctx.beginPath();
+        ctx.moveTo(w/2 - 5, h/2 - 5);
+        ctx.quadraticCurveTo(w/2 + 30, -20 + wingY, w/2 - 30, -30 + wingY);
+        ctx.lineTo(w/2 + 5, -10 + wingY);
+        ctx.fill();
+
+        ctx.restore();
+    },
+
+    drawBook(ctx, x, y, w, h, scale = 1) {
+        ctx.save();
+        ctx.translate(x + w/2, y + h/2);
+        ctx.scale(scale, scale);
+        ctx.shadowColor = '#ffd700';
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = '#8b4513';
+        ctx.fillRect(-w/2, -h/2, w, h);
+        ctx.fillStyle = '#fdf6e3';
+        ctx.fillRect(-w/2 + 5, -h/2 + 2, w - 10, h - 4);
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(-w/2 + 2, -h/2 + 5, 3, h - 10);
+        ctx.restore();
+    },
+
+    drawRose(ctx, x, y, w, h, glow) {
+        ctx.save();
+        ctx.translate(x + w/2, y + h/2);
+        if (glow) {
+            ctx.shadowColor = '#e63946';
+            ctx.shadowBlur = 15;
+        }
+        ctx.fillStyle = '#2a9d8f';
+        ctx.fillRect(-2, 0, 4, h/2);
+        ctx.fillStyle = '#e63946';
+        ctx.beginPath();
+        ctx.arc(-5, -5, 10, 0, Math.PI*2);
+        ctx.arc(5, -5, 10, 0, Math.PI*2);
+        ctx.arc(0, 5, 10, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#ffb703';
+        ctx.beginPath();
+        ctx.arc(0, -2, 5, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+    },
+
+    drawPetal(ctx, x, y, w, h) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#e63946';
+        ctx.shadowColor = '#ffb703';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.ellipse(w/2, h/2, w/2, h/4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+};
+
+// --- SISTEMA D'ENTITATS ---
+class Entity {
+    constructor(x, y, w, h) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.active = true;
+        this.markedForDeletion = false;
+    }
+    
+    getHitbox() {
+        return {
+            x: this.x + this.w * 0.15,
+            y: this.y + this.h * 0.15,
+            w: this.w * 0.7,
+            h: this.h * 0.7
+        };
+    }
+
+    checkCollision(other) {
+        const h1 = this.getHitbox();
+        const h2 = other.getHitbox();
+        return (
+            h1.x < h2.x + h2.w &&
+            h1.x + h1.w > h2.x &&
+            h1.y < h2.y + h2.h &&
+            h1.h + h1.y > h2.y
+        );
+    }
+}
+
+class Knight extends Entity {
+    constructor() {
+        super(100, GROUND_Y - 80, 60, 80);
+        this.vy = 0;
+        this.gravity = 0.8; // GRAVETAT ORIGINAL RESTAURADA
+        this.jumpForce = -15; // SALT ORIGINAL RESTAURAT
+        this.isGrounded = true;
+        this.isDucking = false;
+        this.maxHealth = 3;
+        this.health = this.maxHealth;
+        this.stamina = 100;
+        this.isDashing = false;
+        this.invulnerableTimer = 0;
+        this.timer = 0; 
+    }
+
+    getHitbox() {
+        if (this.isDucking) {
+            return {
+                x: this.x,
+                y: this.y + this.h * 0.6, 
+                w: this.w * 0.9,
+                h: this.h * 0.4 
+            };
+        }
+        return super.getHitbox();
+    }
+
+    update(dt, timeScale) {
+        this.timer += dt;
+        
+        // Físiques adaptades a la taxa de refresc
+        this.vy += this.gravity * timeScale;
+        this.y += this.vy * timeScale;
+
+        if (this.y >= GROUND_Y - this.h) {
+            this.y = GROUND_Y - this.h;
+            this.vy = 0;
+            this.isGrounded = true;
+        } else {
+            this.isGrounded = false;
+        }
+
+        if (!this.isDashing && this.stamina < 100) {
+            this.stamina += 0.2 * timeScale; 
+        }
+
+        if (this.invulnerableTimer > 0) {
+            this.invulnerableTimer -= dt;
+        }
+    }
+
+    jump() {
+        if (this.isGrounded && !this.isDucking) {
+            this.vy = this.jumpForce;
+            this.isGrounded = false;
+            game.createParticles(this.x + this.w/2, this.y + this.h, 10, '#ffffff'); 
+            AudioSys.jump();
+        }
+    }
+
+    duck(active) {
+        if (active && this.isGrounded && !this.isDashing) {
+            this.isDucking = true;
+        } else {
+            this.isDucking = false;
+        }
+    }
+
+    dash(active, timeScale) {
+        if (active && this.stamina > 0 && !this.isDucking) {
+            if (!this.isDashing) AudioSys.dashBoost(); 
+            this.isDashing = true;
+            this.stamina -= 0.8 * timeScale; 
+            
+            // Generació de partícules de l'estela ajustada al framerate
+            if (Math.random() < 0.5 * timeScale) {
+                game.createParticles(this.x - 20, this.y + this.h/2, 3, '#f4a261'); 
+                game.createParticles(this.x - 20, this.y + this.h/2 + 20, 3, '#e63946');
+            }
+        } else {
+            this.isDashing = false;
+        }
+    }
+
+    draw(ctx) {
+        if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer / 100) % 2 === 0) return;
+        Sprites.drawKnight(ctx, this.x, this.y, this.w, this.h, this.isDashing, this.timer, this.isGrounded, this.isDucking, PlayerState.skins[PlayerState.currentSkin]);
+    }
+    
+    takeDamage() {
+        if (this.invulnerableTimer > 0 || this.isDashing) return false;
+        this.health--;
+        this.invulnerableTimer = 1500; 
+        game.resetCombo();
+        game.createParticles(this.x + this.w/2, this.y + this.h/2, 20, '#e63946');
+        AudioSys.hit();
+        return true;
+    }
+}
+
+class Obstacle extends Entity {
+    constructor(x, y, speed, type) {
+        super(x, y, type.includes('dragon') ? 70 : 40, type.includes('dragon') ? 60 : 40);
+        this.baseSpeed = speed;
+        this.type = type; 
+        this.frame = 0;
+        this.oscillation = Math.random() * Math.PI * 2;
+    }
+
+    update(dt, currentSpeed, timeScale) {
+        this.x -= currentSpeed * timeScale;
+        this.frame += timeScale;
+
+        if (!this.type.includes('dragon')) {
+            this.y += Math.sin(this.frame * 0.05 + this.oscillation) * 1.5 * timeScale;
+        }
+
+        if (this.x + this.w < 0) {
+            this.markedForDeletion = true;
+        }
+    }
+
+    draw(ctx) {
+        if (this.type === 'dragon') Sprites.drawDragon(ctx, this.x, this.y, this.w, this.h, this.frame, false);
+        else if (this.type === 'dragon_fly') Sprites.drawDragon(ctx, this.x, this.y, this.w, this.h, this.frame, true);
+        else if (this.type === 'book') Sprites.drawBook(ctx, this.x, this.y, this.w, this.h, 1 + Math.sin(this.frame*0.1)*0.1);
+        else if (this.type === 'rose') Sprites.drawRose(ctx, this.x, this.y, this.w, this.h, true);
+    }
+}
+
+class Projectile extends Entity {
+    constructor(x, y) {
+        super(x, y, 25, 10);
+        this.speed = 20;
+    }
+    update(dt, renderSpeed, timeScale) {
+        this.x += (this.speed + renderSpeed * 0.5) * timeScale; 
+        if (this.x > GAME_WIDTH) this.markedForDeletion = true;
+    }
+    draw(ctx) {
+        Sprites.drawPetal(ctx, this.x, this.y, this.w, this.h);
+    }
+}
+
+class Particle {
+    constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = Math.random() * 6 + 3;
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = (Math.random() - 0.5) * 8;
+        this.life = 1.0;
+        this.decay = Math.random() * 0.04 + 0.02;
+    }
+    update(renderSpeed, timeScale) {
+        this.x += (this.vx - renderSpeed * 0.5) * timeScale; 
+        this.y += this.vy * timeScale;
+        this.life -= this.decay * timeScale;
+    }
+    draw(ctx) {
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+    }
+}
+
+// --- 5. GESTIÓ DE L'ENTORN VISUAL (PARALLAX) ---
+class ParallaxBackground {
+    constructor() {
+        this.layers = [
+            { y: 0, speedMult: 0.02, draw: this.drawSky.bind(this), offset: 0 },
+            { y: GAME_HEIGHT - 350, speedMult: 0.1, draw: this.drawMountains.bind(this), offset: 0 },
+            { y: GAME_HEIGHT - 220, speedMult: 0.3, draw: this.drawCastles.bind(this), offset: 0 },
+            { y: GAME_HEIGHT - 130, speedMult: 0.6, draw: this.drawTrees.bind(this), offset: 0 },
+            { y: GROUND_Y, speedMult: 1.0, draw: this.drawStreet.bind(this), offset: 0 }
+        ];
+        
+        this.stars = Array.from({length: 80}, () => ({
+            x: Math.random() * GAME_WIDTH,
+            y: Math.random() * (GAME_HEIGHT / 1.5),
+            size: Math.random() * 2.5 + 0.5,
+            twinkle: Math.random() * Math.PI
+        }));
+    }
+
+    update(renderSpeed, timeScale) {
+        this.layers.forEach(layer => {
+            layer.offset += renderSpeed * layer.speedMult * timeScale;
+            if (layer.offset >= GAME_WIDTH) layer.offset -= GAME_WIDTH;
+        });
+        this.stars.forEach(s => s.twinkle += 0.05 * timeScale);
+    }
+
+    draw(ctx) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+        skyGrad.addColorStop(0, '#0d1321'); 
+        skyGrad.addColorStop(0.5, '#2e1b4e'); 
+        skyGrad.addColorStop(1, '#4a0e4e'); 
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        ctx.fillStyle = 'white';
+        this.stars.forEach(s => {
+            ctx.globalAlpha = 0.3 + Math.abs(Math.sin(s.twinkle)) * 0.7;
+            ctx.fillRect(s.x, s.y, s.size, s.size);
+        });
+        ctx.globalAlpha = 1.0;
+
+        this.layers.forEach(layer => {
+            ctx.save();
+            ctx.translate(-layer.offset, 0);
+            layer.draw(ctx, layer.y);
+            ctx.translate(GAME_WIDTH, 0);
+            layer.draw(ctx, layer.y);
+            ctx.restore();
+        });
+    }
+
+    drawSky(ctx, y) {
+        ctx.save();
+        ctx.shadowColor = '#ffed4a';
+        ctx.shadowBlur = 50;
+        ctx.fillStyle = '#ffed4a';
+        ctx.beginPath();
+        ctx.arc(900, 150, 70, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.beginPath(); ctx.arc(880, 130, 18, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(920, 170, 25, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(870, 180, 12, 0, Math.PI*2); ctx.fill();
+    }
+
+    drawMountains(ctx, y) {
+        const grad = ctx.createLinearGradient(0, y - 100, 0, GAME_HEIGHT);
+        grad.addColorStop(0, '#2d1b4e');
+        grad.addColorStop(1, '#160b2b');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, GAME_HEIGHT);
+        ctx.lineTo(0, y + 100);
+        ctx.lineTo(150, y - 50); 
+        ctx.lineTo(300, y + 80);
+        ctx.lineTo(450, y - 20); 
+        ctx.lineTo(600, y + 50);
+        ctx.lineTo(800, y - 120); 
+        ctx.lineTo(1000, y + 20);
+        ctx.lineTo(GAME_WIDTH, y + 90);
+        ctx.lineTo(GAME_WIDTH, GAME_HEIGHT);
+        ctx.fill();
+    }
+
+    drawCastles(ctx, y) {
+        ctx.fillStyle = '#1a0b2e'; 
+        for(let i=0; i<GAME_WIDTH; i+=500) {
+            ctx.fillRect(i + 50, y, 70, GAME_HEIGHT - y); 
+            ctx.beginPath(); ctx.moveTo(i + 40, y); ctx.lineTo(i + 85, y - 80); ctx.lineTo(i + 130, y); ctx.fill(); 
+            
+            ctx.fillRect(i + 120, y + 80, 150, GAME_HEIGHT - y); 
+            for(let j=0; j<6; j++) ctx.fillRect(i + 120 + j*25, y + 60, 15, 20);
+            
+            ctx.fillRect(i + 270, y + 30, 40, GAME_HEIGHT - y);
+            ctx.beginPath(); ctx.moveTo(i + 265, y + 30); ctx.lineTo(i + 290, y - 20); ctx.lineTo(i + 315, y + 30); ctx.fill(); 
+        }
+    }
+
+    drawTrees(ctx, y) {
+        ctx.fillStyle = '#0f172a'; 
+        for(let i=0; i<GAME_WIDTH; i+=120) {
+            ctx.beginPath(); ctx.moveTo(i, GAME_HEIGHT); ctx.lineTo(i + 30, y - 40); ctx.lineTo(i + 60, GAME_HEIGHT); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(i + 40, GAME_HEIGHT); ctx.lineTo(i + 65, y - 10); ctx.lineTo(i + 90, GAME_HEIGHT); ctx.fill();
+        }
+    }
+
+    drawStreet(ctx, y) {
+        ctx.fillStyle = '#2d1b19'; 
+        ctx.fillRect(0, y, GAME_WIDTH, GAME_HEIGHT - y);
+
+        ctx.fillStyle = '#4a4a4a'; 
+        ctx.fillRect(0, y + 15, GAME_WIDTH, 40);
+
+        ctx.fillStyle = '#333333';
+        for(let i=0; i<GAME_WIDTH; i+=60) {
+            ctx.fillRect(i, y + 20, 45, 10);
+            ctx.fillRect(i - 30, y + 35, 45, 10);
+        }
+
+        ctx.fillStyle = '#1b5e20'; 
+        ctx.fillRect(0, y - 15, GAME_WIDTH, 20);
+        
+        ctx.fillStyle = '#2e7d32'; 
+        for(let i=0; i<GAME_WIDTH; i+=30) {
+            ctx.beginPath();
+            ctx.moveTo(i, y - 15);
+            ctx.lineTo(i + 15, y - 25 + Math.random()*8);
+            ctx.lineTo(i + 30, y - 15);
+            ctx.fill();
+        }
+    }
+}
+
+// --- 6. MOTOR PRINCIPAL DEL JOC ---
+class Game {
+    constructor() {
+        this.state = GAME_STATES.LOADING;
+        this.lastTime = 0;
+        this.background = new ParallaxBackground();
+        this.globalDifficulty = 1.0; 
+        
+        this.keys = {};
+        window.addEventListener('keydown', e => {
+            if (ControlsManager.handleKeyBinding(e)) return;
+            this.keys[e.code] = true;
+        });
+        window.addEventListener('keyup', e => this.keys[e.code] = false);
+
+        window.addEventListener('resize', this.resize.bind(this));
+        this.resize();
+
+        this.ui = {
+            loading: document.getElementById('loading-screen'),
+            start: document.getElementById('start-menu'),
+            settings: document.getElementById('settings-menu'),
+            shop: document.getElementById('shop-menu'),
+            gameOver: document.getElementById('game-over-menu'),
+            pause: document.getElementById('pause-menu'),
+            hud: document.getElementById('hud'),
+            instructions: document.getElementById('instructions'),
+            score: document.getElementById('score'),
+            books: document.getElementById('book-count'),
+            roses: document.getElementById('rose-ammo'),
+            healthBar: document.getElementById('health-bar'),
+            staminaFill: document.getElementById('stamina-fill'),
+            combo: document.getElementById('combo-display'),
+            finalScore: document.getElementById('final-score'),
+            finalBooks: document.getElementById('final-books'),
+            finalRoses: document.getElementById('final-roses')
+        };
+
+        this.initLoader();
+    }
+
+    resize() {
+        const scale = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
+        canvas.style.width = `${GAME_WIDTH * scale}px`;
+        canvas.style.height = `${GAME_HEIGHT * scale}px`;
+    }
+
+    async initLoader() {
+        await AssetLoader.load(progress => {
+            document.getElementById('loading-bar').style.width = `${progress}%`;
+        });
+        this.ui.loading.classList.add('hidden');
+        this.changeState(GAME_STATES.START_MENU);
+    }
+
+    changeState(newState) {
+        this.state = newState;
+        
+        const overlays = ['loading', 'start', 'settings', 'shop', 'gameOver', 'pause', 'hud', 'instructions'];
+        overlays.forEach(key => {
+            if (this.ui[key]) this.ui[key].classList.add('hidden');
+        });
+
+        switch(newState) {
+            case GAME_STATES.START_MENU:
+                document.getElementById('start-total-books').textContent = PlayerState.totalBooks;
+                document.getElementById('start-total-roses').textContent = PlayerState.totalRoses;
+                this.ui.start.classList.remove('hidden');
+                changeLang(currentLang); 
+                break;
+            case GAME_STATES.SETTINGS:
+                this.ui.settings.classList.remove('hidden');
+                break;
+            case GAME_STATES.SHOP:
+                this.ui.shop.classList.remove('hidden');
+                this.updateShopUI();
+                break;
+            case GAME_STATES.PLAYING:
+                this.ui.hud.classList.remove('hidden');
+                this.ui.instructions.classList.remove('hidden');
+                break;
+            case GAME_STATES.GAME_OVER:
+                this.ui.gameOver.classList.remove('hidden');
+                // Manipulem el DOM directament aquí per garantir que els números sempre s'imprimeixen visualment
+                document.getElementById('final-score').textContent = Math.floor(this.score);
+                document.getElementById('final-books').textContent = this.books;
+                document.getElementById('final-roses').textContent = this.gatheredRoses;
+                break;
+            case GAME_STATES.PAUSED:
+                this.ui.hud.classList.remove('hidden');
+                this.ui.pause.classList.remove('hidden');
+                break;
+        }
+    }
+
+    openSettings() { this.changeState(GAME_STATES.SETTINGS); }
+    closeSettings() { this.changeState(GAME_STATES.START_MENU); }
+    
+    openShop() { this.changeState(GAME_STATES.SHOP); }
+    closeShop() { this.changeState(GAME_STATES.START_MENU); }
+
+    updateShopUI() {
+        document.getElementById('shop-total-books').textContent = PlayerState.totalBooks;
+        document.getElementById('shop-total-roses').textContent = PlayerState.totalRoses;
+
+        ['default', 'silver', 'dark', 'gold'].forEach(id => {
+            const skin = PlayerState.skins[id];
+            const btn = document.getElementById(`btn-skin-${id}`);
+            
+            if (!btn) return; 
+            
+            if (skin.unlocked) {
+                if (PlayerState.currentSkin === id) {
+                    btn.innerHTML = `<span class="text-sm tracking-tight text-white font-bold">✓ ${translations[currentLang].equipped}</span>`;
+                    btn.className = "btn-setting relative z-10 w-full justify-center text-center mt-2 bg-green-700 border-green-500 cursor-default opacity-100";
+                    btn.disabled = true;
+                } else {
+                    btn.innerHTML = `<span class="text-sm tracking-tight text-white font-bold">${translations[currentLang].equip}</span>`;
+                    btn.className = "btn-setting relative z-10 w-full justify-center text-center mt-2 text-white border-white";
+                    btn.disabled = false;
+                    btn.onclick = () => { 
+                        PlayerState.currentSkin = id; 
+                        PlayerState.save();
+                        this.updateShopUI(); 
+                    };
+                }
+            } else {
+                const canAfford = PlayerState.totalBooks >= skin.priceB && PlayerState.totalRoses >= skin.priceR;
+                
+                let costTextArr = [];
+                if (skin.priceB > 0) costTextArr.push(`${skin.priceB} 📚`);
+                if (skin.priceR > 0) costTextArr.push(`${skin.priceR} 🌹`);
+                const costText = costTextArr.join(' + ');
+
+                // Botó més petit que no surt
+                btn.innerHTML = `<span class="text-sm tracking-tight">🛒 ${costText}</span>`;
+                
+                if (canAfford) {
+                    btn.className = "btn-setting relative z-10 w-full justify-center text-center mt-2 text-yellow-400 border-yellow-600";
+                    btn.disabled = false;
+                    btn.onclick = () => {
+                        PlayerState.totalBooks -= skin.priceB;
+                        PlayerState.totalRoses -= skin.priceR;
+                        skin.unlocked = true;
+                        PlayerState.currentSkin = id;
+                        PlayerState.save();
+                        AudioSys.buy();
+                        this.updateShopUI();
+                    };
+                } else {
+                    btn.className = "btn-setting relative z-10 w-full justify-center text-center mt-2 opacity-40 cursor-not-allowed text-gray-400 border-gray-600";
+                    btn.disabled = true;
+                }
+            }
+        });
+    }
+
+    goToLobby() {
+        this.changeState(GAME_STATES.START_MENU);
+    }
+
+    setDifficulty(val) {
+        this.globalDifficulty = parseFloat(val);
+    }
+
+    resetGame() {
+        // Llegeix el select en directe per garantir el canvi
+        const diffSelect = document.getElementById('diff-select');
+        if (diffSelect) this.globalDifficulty = parseFloat(diffSelect.value);
+
+        this.knight = new Knight();
+        this.entities = []; 
+        this.projectiles = [];
+        this.particles = [];
+        
+        // VELOCITAT BASE (Restaurada i ben escalada gràcies al Delta Time)
+        this.baseSpeed = 4.5; 
+        this.speedMultiplier = 1;
+        this.score = 0;
+        this.books = 0;
+        
+        this.roses = 3;  
+        this.gatheredRoses = 0; 
+        
+        this.comboCount = 0;
+        this.comboMultiplier = 1;
+        
+        this.spawnTimers = { dragon: 0, book: 0, rose: 0 };
+        
+        this.updateHUD();
+        this.updateHealthUI();
+        this.changeState(GAME_STATES.PLAYING);
+        
+        this.lastTime = performance.now();
+        requestAnimationFrame(this.loop.bind(this));
+    }
+
+    startGame() {
+        AudioSys.init();
+        AudioSys.startBGM();
+        this.resetGame();
+    }
+
+    updateHealthUI() {
+        this.ui.healthBar.innerHTML = '';
+        const heartSVG = `<svg class="heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+        for(let i=0; i<this.knight.maxHealth; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = heartSVG;
+            const svg = wrapper.firstChild;
+            if (i >= this.knight.health) svg.classList.add('lost');
+            this.ui.healthBar.appendChild(svg);
+        }
+    }
+
+    updateHUD() {
+        this.ui.score.innerText = Math.floor(this.score).toString().padStart(5, '0');
+        this.ui.books.innerText = this.books;
+        this.ui.roses.innerText = this.roses;
+        this.ui.staminaFill.style.width = `${this.knight.stamina}%`;
+        
+        if (this.knight.isDashing) this.ui.staminaFill.classList.add('stamina-active');
+        else this.ui.staminaFill.classList.remove('stamina-active');
+    }
+
+    triggerCombo() {
+        this.comboMultiplier++;
+        this.ui.combo.innerText = `x${this.comboMultiplier} COMBO!`;
+        this.ui.combo.classList.add('active');
+        setTimeout(() => this.ui.combo.classList.remove('active'), 2000);
+        
+        for(let i=0; i<30; i++) {
+            this.createParticles(GAME_WIDTH/2, 100, 1, i%2===0 ? '#ffd700' : '#e63946');
+        }
+    }
+
+    resetCombo() {
+        this.comboCount = 0;
+        this.comboMultiplier = 1;
+    }
+
+    createParticles(x, y, amount, color) {
+        for(let i=0; i<amount; i++) {
+            this.particles.push(new Particle(x, y, color));
+        }
+    }
+
+    shootRose() {
+        if (this.roses > 0) {
+            this.roses--;
+            this.projectiles.push(new Projectile(this.knight.x + this.knight.w, this.knight.y + 20));
+            this.createParticles(this.knight.x + this.knight.w, this.knight.y + 20, 5, '#e63946');
+            AudioSys.shoot();
+            this.updateHUD();
+        }
+    }
+
+    handleInput(timeScale) {
+        if (this.state !== GAME_STATES.PLAYING) return;
+
+        if (this.keys[ControlsManager.keys.jump]) {
+            this.knight.jump();
+            if (!ControlsManager.keys.jump.includes('Shift')) this.keys[ControlsManager.keys.jump] = false; 
+        }
+        
+        this.knight.duck(this.keys[ControlsManager.keys.duck] || this.keys['ArrowDown'] || this.keys['KeyS']);
+
+        if (this.keys[ControlsManager.keys.shoot]) {
+            this.keys[ControlsManager.keys.shoot] = false; 
+            this.shootRose();
+        }
+
+        this.knight.dash(this.keys[ControlsManager.keys.dash], timeScale);
+    }
+
+    spawnEntities(dt, renderSpeed) {
+        // Reduïm molt més l'acceleració amb el temps i li posem un límit màxim a speedMultiplier
+        this.speedMultiplier += (dt * 0.00001) * this.globalDifficulty;
+        this.speedMultiplier = Math.min(this.speedMultiplier, 2.5);
+
+        this.spawnTimers.dragon += dt * (renderSpeed/this.baseSpeed);
+        this.spawnTimers.book += dt * (renderSpeed/this.baseSpeed);
+        this.spawnTimers.rose += dt * (renderSpeed/this.baseSpeed);
+
+        const dragonInterval = Math.max(1200, (3000 - (this.speedMultiplier * 400)) / this.globalDifficulty);
+        
+        if (this.spawnTimers.dragon > dragonInterval) {
+            if (Math.random() > 0.3) { 
+                const isFlying = Math.random() > 0.5;
+                const dType = isFlying ? 'dragon_fly' : 'dragon';
+                const yPos = isFlying ? GROUND_Y - 110 : GROUND_Y - 60; 
+                this.entities.push(new Obstacle(GAME_WIDTH, yPos, this.baseSpeed * this.speedMultiplier, dType));
+            }
+            this.spawnTimers.dragon = 0;
+        }
+
+        if (this.spawnTimers.book > 1200) {
+            if (Math.random() > 0.4) {
+                const yPos = GROUND_Y - 60 - Math.random() * 120;
+                this.entities.push(new Obstacle(GAME_WIDTH, yPos, this.baseSpeed * this.speedMultiplier, 'book'));
+            }
+            this.spawnTimers.book = 0;
+        }
+
+        if (this.spawnTimers.rose > 4000) {
+            if (Math.random() > 0.5) {
+                this.entities.push(new Obstacle(GAME_WIDTH, GROUND_Y - 120, this.baseSpeed * this.speedMultiplier, 'rose'));
+            }
+            this.spawnTimers.rose = 0;
+        }
+    }
+
+    update(dt) {
+        if (this.keys['Escape']) {
+            this.keys['Escape'] = false;
+            if (this.state === GAME_STATES.PLAYING) this.changeState(GAME_STATES.PAUSED);
+            else if (this.state === GAME_STATES.PAUSED) {
+                this.changeState(GAME_STATES.PLAYING);
+                this.lastTime = performance.now();
+                requestAnimationFrame(this.loop.bind(this));
+            }
+            return;
+        }
+
+        if (this.state !== GAME_STATES.PLAYING) return;
+
+        // FÍSICA INDEPENDENT DE LA TAXA DE REFRES (Delta Time Scale)
+        // 16.6667ms és un cicle perfecte a 60fps. Amb 240Hz el multiplicador serà 0.25 aprox.
+        const timeScale = dt / 16.6667;
+
+        this.handleInput(timeScale);
+
+        const baseCurrentSpeed = (this.baseSpeed * this.speedMultiplier) * this.globalDifficulty;
+        
+        let renderSpeed = baseCurrentSpeed;
+        if (this.knight.isDashing) {
+            renderSpeed *= 2.8; 
+            this.score += (renderSpeed * 0.1) * this.comboMultiplier * timeScale; 
+        } else {
+            this.score += (renderSpeed * 0.05) * this.comboMultiplier * timeScale;
+        }
+
+        this.background.update(renderSpeed, timeScale);
+
+        this.knight.update(dt, timeScale);
+        this.spawnEntities(dt, renderSpeed); // Aquest ja funciona nativament amb el ms (dt)
+
+        this.projectiles.forEach(p => p.update(dt, renderSpeed, timeScale));
+        this.projectiles = this.projectiles.filter(p => !p.markedForDeletion);
+
+        this.entities.forEach(ent => {
+            ent.update(dt, renderSpeed, timeScale); 
+
+            if (this.knight.checkCollision(ent)) {
+                if (ent.type.includes('dragon')) {
+                    if (this.knight.isDashing) {
+                        ent.markedForDeletion = true;
+                        this.score += 50 * this.comboMultiplier;
+                        this.createParticles(ent.x, ent.y, 20, '#2a9d8f');
+                        AudioSys.hit();
+                    } else {
+                        if (this.knight.takeDamage()) {
+                            this.updateHealthUI();
+                            if (this.knight.health <= 0) {
+                                PlayerState.totalBooks += this.books;
+                                PlayerState.totalRoses += this.gatheredRoses;
+                                PlayerState.save(); 
+                                this.changeState(GAME_STATES.GAME_OVER);
+                            }
+                        }
+                    }
+                } else if (ent.type === 'book') {
+                    ent.markedForDeletion = true;
+                    this.books++;
+                    this.score += 10 * this.comboMultiplier;
+                    this.comboCount++;
+                    this.createParticles(ent.x, ent.y, 10, '#ffd700');
+                    AudioSys.coin();
+                    
+                    if (this.comboCount >= 10) {
+                        this.triggerCombo();
+                        this.comboCount = 0;
+                    }
+                } else if (ent.type === 'rose') {
+                    ent.markedForDeletion = true;
+                    this.roses += 2;
+                    this.gatheredRoses += 2; 
+                    this.createParticles(ent.x, ent.y, 10, '#e63946');
+                    AudioSys.coin();
+                }
+                this.updateHUD();
+            }
+
+            if (ent.type.includes('dragon')) {
+                this.projectiles.forEach(proj => {
+                    if (proj.checkCollision(ent)) {
+                        ent.markedForDeletion = true;
+                        proj.markedForDeletion = true;
+                        this.score += 100 * this.comboMultiplier; 
+                        this.createParticles(ent.x + ent.w/2, ent.y + ent.h/2, 20, '#e63946');
+                        this.createParticles(ent.x + ent.w/2, ent.y + ent.h/2, 10, '#2a9d8f');
+                        AudioSys.hit();
+                        this.updateHUD();
+                    }
+                });
+            }
+        });
+
+        this.entities = this.entities.filter(e => !e.markedForDeletion);
+
+        this.particles.forEach(p => p.update(renderSpeed, timeScale));
+        this.particles = this.particles.filter(p => p.life > 0);
+
+        this.updateHUD();
+    }
+
+    draw() {
+        ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+        this.background.draw(ctx);
+        this.entities.forEach(e => e.draw(ctx));
+        this.projectiles.forEach(p => p.draw(ctx));
+        this.knight.draw(ctx);
+        this.particles.forEach(p => p.draw(ctx));
+    }
+
+    loop(timestamp) {
+        if (this.state === GAME_STATES.PLAYING) {
+            if (!this.lastTime) this.lastTime = timestamp;
+            const dt = timestamp - this.lastTime;
+            this.lastTime = timestamp;
+            
+            // Sense límit artificial de FPS, aprofitem els 144Hz o 240Hz directament
+            if (dt > 0 && dt < 100) {
+                this.update(dt);
+                this.draw();
+            }
+            requestAnimationFrame(this.loop.bind(this));
+        } else {
+            this.lastTime = 0; // Prevenir un `dt` massiu en treure la pausa
+            requestAnimationFrame(this.loop.bind(this));
+        }
+    }
+}
+
+const game = new Game();
+
+window.addEventListener('keydown', (e) => {
+    if (game.state === GAME_STATES.SETTINGS || game.state === GAME_STATES.SHOP) return;
+
+    if (e.code === 'Space' || e.code === 'Enter') {
+        if (game.state === GAME_STATES.START_MENU) game.startGame();
+        else if (game.state === GAME_STATES.GAME_OVER) game.resetGame();
+    }
+});
+</script>
+</body>
+</html>
